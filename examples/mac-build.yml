@@ -1,0 +1,34 @@
+# 提前抢机模板：定时提前触发 + 可选池子 + 防自堵
+# 放到你的仓库 .github/workflows/mac-build.yml，改 cron 和构建命令。
+name: mac-build
+on:
+  schedule:
+    - cron: "37 23 * * *"   # UTC 23:37 = 北京时间次日 07:37（避开整点）
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "mac 池子（一次只选一个，不要并行发两个）"
+        type: choice
+        options: [macos-26, macos-15, macos-15-intel]
+        default: macos-26
+
+# 同分支新 run 让旧排队的让位，不互相堵队列
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # schedule 触发时没有 inputs，默认 macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建（改成你的命令）
+        run: |
+          sw_vers
+          uname -m
+          echo "把这里换成真实构建，别 sleep 占机"
